@@ -24,6 +24,7 @@ router.get("/:id", delegationController.getById);
 router.post("/", delegationController.create);
 router.patch("/:id/status", delegationController.updateStatus);
 router.patch("/:id/video", delegationController.setSampleVideo);  // admin: attach/replace/remove reference video
+router.patch("/:id/start-date", delegationController.setStartDate);  // admin: Quick Task edit, open tasks only
 router.delete("/:id", delegationController.softDelete);
 
 // Submit completion

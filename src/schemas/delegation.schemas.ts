@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { searchParam } from "./checklist.schemas";
+import { isSaneStartYear, START_DATE_RANGE_MESSAGE } from "../utils/startDateSanity";
 
 export const createDelegationSchema = z.object({
   taskCode: z.string().min(1).max(50),
@@ -113,6 +114,14 @@ export const delegationMisQuerySchema = z.object({
 
 export const deleteDelegationsSchema = z.object({
   ids: z.array(z.coerce.number().int().positive()).min(1).max(2000),
+});
+
+// Quick Task: an admin corrects the date a still-open task was assigned.
+export const setDelegationStartDateSchema = z.object({
+  taskStartDate: z
+    .string()
+    .date("Enter a valid start date") // "YYYY-MM-DD"
+    .refine(isSaneStartYear, START_DATE_RANGE_MESSAGE),
 });
 
 export type CreateDelegationInput = z.infer<typeof createDelegationSchema>;

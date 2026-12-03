@@ -198,6 +198,51 @@ export const delegationService = {
     });
   },
 
+  // Quick Task: correct the date an open task was assigned. The time of day
+  // is kept. With no extended deadline the due date IS the start date, so it
+  // moves with it; once there is a deadline, the start can't pass it.
+  async setStartDate(id: number, dateStr: string) {
+    const openStatuses = ["PENDING", "PLANNED"] as const;
+    const task = await prisma.delegationTask.findFirst({ where: { id, isDeleted: false } });
+    if (!task) throw Object.assign(new Error("Delegation task not found"), { status: 404 });
+    if (!(openStatuses as readonly string[]).includes(task.status)) {
+      throw Object.assign(
+        new Error(
+          task.status === "VERIFY_PENDING"
+            ? "This task is waiting for admin approval — its start date can't be changed"
+            : "Completed tasks are kept as history — their start date can't be changed"
+        ),
+        { status: 409 }
+      );
+    }
+
+    // Built from local parts: this datetime column is read by its server-local
+    // calendar day everywhere (serverDayKey, submit()'s deadline, dayBounds).
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const cur = task.taskStartDate;
+    const next = new Date(y, m - 1, d, cur.getHours(), cur.getMinutes(), cur.getSeconds(), cur.getMilliseconds());
+    if (task.taskEndDate && serverDayKey(next) > serverDayKey(task.taskEndDate)) {
+      throw Object.assign(new Error("Start date can't be after the task's due date"), { status: 400 });
+    }
+
+    // Compare-and-set: a submit that lands between the read above and this
+    // write must win, not be silently re-dated underneath.
+    const changed = await prisma.delegationTask.updateMany({
+      where: { id, isDeleted: false, status: { in: [...openStatuses] } },
+      data: { taskStartDate: next },
+    });
+    if (changed.count === 0) {
+      throw Object.assign(new Error("Already submitted — refresh the list"), { status: 409 });
+    }
+    return prisma.delegationTask.findUniqueOrThrow({
+      where: { id },
+      include: {
+        assignedUser: { select: { id: true, username: true } },
+        department: { select: { id: true, name: true } },
+      },
+    });
+  },
+
   // Attach, replace or remove the reference video (Quick Task) — e.g. after
   // the original upload never finished.
   async setSampleVideo(id: number, sampleVideoId: string | null, requester: VideoRequester) {
