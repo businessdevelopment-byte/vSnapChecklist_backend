@@ -15,6 +15,7 @@ import {
   delegationMisQuerySchema,
   importDelegationsSchema,
   deleteDelegationsSchema,
+  setDelegationStartDateSchema,
 } from "../schemas/delegation.schemas";
 import { reportQuerySchema } from "../schemas/report.schemas";
 import { setSampleVideoSchema } from "../schemas/video.schemas";
@@ -99,6 +100,26 @@ export const delegationController = {
       }
       const e = err as { status?: number; message?: string };
       sendError(res, e.message ?? "Failed to update the video", e.status ?? 400);
+    }
+  },
+
+  // Quick Task's Edit on the Delegation tab. Admins only, like the rest of
+  // Quick Task's delegation actions.
+  async setStartDate(req: Request, res: Response): Promise<void> {
+    const id = parseTaskId(req, res);
+    if (id === null) return;
+    try {
+      if (req.user!.role !== "ADMIN") { sendError(res, "Admin only", 403); return; }
+      const { taskStartDate } = setDelegationStartDateSchema.parse(req.body);
+      const task = await delegationService.setStartDate(id, taskStartDate);
+      sendSuccess(res, task, "Start date updated");
+    } catch (err: unknown) {
+      if (err instanceof ZodError) {
+        sendError(res, err.issues[0]?.message ?? "Invalid start date", 400);
+        return;
+      }
+      const e = err as { status?: number; message?: string };
+      sendError(res, e.message ?? "Failed to update the start date", e.status ?? 400);
     }
   },
 

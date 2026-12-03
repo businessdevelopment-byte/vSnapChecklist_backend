@@ -185,7 +185,7 @@ function isWorkingDay(date: Date, holidayKeys: Set<string>, skipSundays: boolean
 }
 
 /** Load holiday keys + skipSundays setting from DB together */
-async function loadCalendarConfig(): Promise<{ holidayKeys: Set<string>; skipSundays: boolean }> {
+export async function loadCalendarConfig(): Promise<{ holidayKeys: Set<string>; skipSundays: boolean }> {
   const [holidayRows, settings] = await Promise.all([
     prisma.holiday.findMany({ select: { date: true } }),
     prisma.systemSettings.findFirst(),
@@ -200,7 +200,7 @@ async function loadCalendarConfig(): Promise<{ holidayKeys: Set<string>; skipSun
 // Frequency helpers
 // ─────────────────────────────────────────
 
-function shouldGenerateForDate(
+export function shouldGenerateForDate(
   frequency: string,
   startDate: Date,
   targetDate: Date
